@@ -65,6 +65,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // AyuGram includes
 #include "ayu/ayu_settings.h"
+#include "ayu/features/ai_reply/ai_reply_manager.h"
 #include "api/api_blocked_peers.h"
 
 
@@ -206,7 +207,8 @@ Session::Session(
 , _cachedReactionIconFactory(std::make_unique<ReactionIconFactory>())
 , _supportHelper(Support::Helper::Create(this))
 , _fastButtonsBots(std::make_unique<Support::FastButtonsBots>(this))
-, _saveSettingsTimer([=] { saveSettings(); }) {
+, _saveSettingsTimer([=] { saveSettings(); })
+, _aiReplyManager(std::make_unique<Ayu::AiReply::Manager>(this)) {
 	Expects(_settings != nullptr);
 
 	_api->requestTermsUpdate();

@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/section_widget.h"
 
 // AyuGram includes
+#include "ayu/features/ai_reply/ai_reply_settings.h"
 #include "ayu/ayu_settings.h"
 
 
@@ -455,7 +456,8 @@ void Settings::addFromSerialized(const QByteArray &serialized) {
 		return;
 	}
 
-    AyuSettings::load();
+	AyuSettings::load();
+	Ayu::AiReply::Settings::Load();
 
 	QDataStream stream(serialized);
 	stream.setVersion(QDataStream::Qt_5_1);

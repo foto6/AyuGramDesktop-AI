@@ -81,6 +81,10 @@ namespace Ui {
 struct ColorIndicesCompressed;
 } // namespace Ui
 
+namespace Ayu::AiReply {
+class Manager;
+} // namespace Ayu::AiReply
+
 namespace Main {
 
 class Account;
@@ -345,6 +349,7 @@ private:
 	TimeId _tmpPasswordValidUntil = 0;
 
 	rpl::lifetime _lifetime;
+	const std::unique_ptr<Ayu::AiReply::Manager> _aiReplyManager;
 
 };
 

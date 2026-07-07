@@ -150,6 +150,8 @@ set(ayugram_files
         ayu/ui/utils/itunes_search.h
         ayu/ui/settings/ayu_builder.cpp
         ayu/ui/settings/ayu_builder.h
+        ayu/ui/settings/settings_ai_reply.cpp
+        ayu/ui/settings/settings_ai_reply.h
         ayu/ui/settings/settings_appearance.cpp
         ayu/ui/settings/settings_appearance.h
         ayu/ui/settings/settings_ayu_utils.cpp
@@ -221,6 +223,12 @@ set(ayugram_files
         ayu/features/streamer_mode/platform/streamer_mode_mac.h
         ayu/features/streamer_mode/streamer_mode.cpp
         ayu/features/streamer_mode/streamer_mode.h
+         ayu/features/ai_reply/ai_reply_settings.cpp
+         ayu/features/ai_reply/ai_reply_settings.h
+         ayu/features/ai_reply/ai_reply_memory.cpp
+         ayu/features/ai_reply/ai_reply_memory.h
+         ayu/features/ai_reply/ai_reply_manager.cpp
+        ayu/features/ai_reply/ai_reply_manager.h
         ayu/features/message_shot/message_shot.cpp
         ayu/features/message_shot/message_shot.h
         ayu/features/message_shot/message_shot_theme_state.cpp

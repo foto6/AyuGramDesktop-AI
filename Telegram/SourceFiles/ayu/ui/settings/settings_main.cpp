@@ -10,6 +10,7 @@
 #include "lang_auto.h"
 #include "ayu/ayu_settings.h"
 #include "ayu/ui/ayu_logo.h"
+#include "ayu/ui/settings/settings_ai_reply.h"
 #include "ayu/ui/settings/settings_appearance.h"
 #include "ayu/ui/settings/settings_ayu.h"
 #include "ayu/ui/settings/settings_chats.h"
@@ -104,6 +105,11 @@ void BuildCategories(SectionBuilder &builder) {
 		.title = rpl::single(QString("AyuGram")),
 		.targetSection = AyuGhost::Id(),
 		.icon = { &st::menuIconGroupReactions },
+	});
+	builder.addSectionButton({
+		.title = rpl::single(u"AI-ответчик"_q),
+		.targetSection = AyuAiReply::Id(),
+		.icon = { &st::menuIconBot },
 	});
 	builder.addSectionButton({
 		.title = tr::ayu_CategoryFilters(),

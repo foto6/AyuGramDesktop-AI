@@ -13,10 +13,12 @@
 #include "ayu/ayu_settings.h"
 #include "ayu/ayu_state.h"
 #include "ayu/data/messages_storage.h"
+#include "ayu/features/ai_reply/ai_reply_settings.h"
 #include "ayu/features/filters/filters_controller.h"
 #include "ayu/features/forward/ayu_forward.h"
 #include "ayu/ui/context_menu/menu_item_subtext.h"
 #include "ayu/ui/message_history/history_section.h"
+#include "ayu/ui/settings/settings_ai_reply.h"
 #include "ayu/ui/settings/filters/edit_filter.h"
 #include "ayu/ui/settings/filters/settings_filters_list.h"
 #include "ayu/utils/qt_key_modifiers_extended.h"
@@ -229,8 +231,14 @@ void AddAyuGramActions(PeerData *peerData,
 	const auto user = peerData->asUser();
 	const auto showFilters = settings.filtersEnabled()
 		&& (!user || user->isBot());
+	const auto showAiReply = user && !user->isSelf() && !user->isBot();
+	const auto showAiSummaryGroup = peerData->isChat()
+		|| peerData->isMegagroup();
 	const auto saveDeletedMessages = settings.saveDeletedMessages();
-	if (!showFilters && !saveDeletedMessages) {
+	if (!showFilters
+		&& !saveDeletedMessages
+		&& !showAiReply
+		&& !showAiSummaryGroup) {
 		return;
 	}
 
@@ -243,6 +251,113 @@ void AddAyuGramActions(PeerData *peerData,
 		.icon = &st::menuIconGroupReactions,
 		.fillSubmenu = [=](not_null<Ui::PopupMenu*> menu) {
 			const auto addAction = Ui::Menu::CreateAddActionCallback(menu);
+			if (showAiReply) {
+				addAction(Window::PeerMenuCallback::Args{
+					.text = u"AI-ответчик"_q,
+					.handler = nullptr,
+					.icon = &st::menuIconBot,
+					.fillSubmenu = [=](not_null<Ui::PopupMenu*> submenu) {
+						const auto addMode = Ui::Menu::CreateAddActionCallback(
+							submenu);
+						const auto &settings
+							= Ayu::AiReply::Settings::Instance();
+						const auto current = settings.peerMode(peerData->id);
+						const auto add = [=](
+								const QString &text,
+								Ayu::AiReply::Mode mode) {
+							addMode(
+								text,
+								[=] {
+									auto &settings
+										= Ayu::AiReply::Settings::Instance();
+									settings.setPeerMode(peerData->id, mode);
+								},
+								(current == mode)
+									? &st::menuIconSelect
+									: nullptr);
+						};
+						add(u"Выключен"_q, Ayu::AiReply::Mode::Off);
+						add(u"Только черновик"_q, Ayu::AiReply::Mode::Draft);
+						add(u"Автоответ"_q, Ayu::AiReply::Mode::Auto);
+						addMode({ .isSeparator = true });
+						const auto separateSettings
+							= settings.hasPeerSettings(peerData->id);
+						addMode(
+							separateSettings
+								? u"Все настройки чата (отдельные)"_q
+								: u"Все настройки этого чата"_q,
+							[=] {
+								sessionController->show(Box(
+									[=](not_null<Ui::GenericBox*> box) {
+										Settings::FillAiPeerSettingsBox(
+											box,
+											peerData->id);
+									}));
+							},
+							separateSettings
+								? &st::menuIconSelect
+								: &st::menuIconSettings);
+						const auto peerPrompt = settings.peerPrompt(peerData->id);
+						addMode(
+							peerPrompt.isEmpty()
+								? u"Промпт этого чата"_q
+								: u"Промпт этого чата (настроен)"_q,
+							[=] {
+								sessionController->show(Box(
+									[=](not_null<Ui::GenericBox*> box) {
+										Settings::FillAiPeerPromptBox(
+											box,
+											peerData->id);
+									}));
+							},
+							peerPrompt.isEmpty()
+								? &st::menuIconSettings
+								: &st::menuIconSelect);
+						const auto initiative = settings.initiative(peerData->id);
+						addMode(
+							initiative.enabled
+								? u"Настроить инициативу (включена)"_q
+								: u"Настроить инициативу"_q,
+							[=] {
+								sessionController->show(Box(
+									[=](not_null<Ui::GenericBox*> box) {
+										Settings::FillAiInitiativeBox(
+											box,
+											peerData->id);
+									}));
+							},
+							initiative.enabled
+								? &st::menuIconSelect
+								: &st::menuIconSchedule);
+						addMode(
+							u"Общие настройки"_q,
+							[=] {
+								sessionController->showSettings(
+									Settings::AyuAiReply::Id());
+							},
+							&st::menuIconSettings);
+					},
+				});
+			}
+			if (showAiSummaryGroup) {
+				const auto selected = Ayu::AiReply::Settings::Instance(
+					).summaryPeerId() == peerData->id;
+				addAction(
+					selected
+						? u"Убрать группу AI-сводок"_q
+						: u"Назначить группой AI-сводок"_q,
+					[=] {
+						Ayu::AiReply::Settings::Instance().setSummaryPeerId(
+							selected ? PeerId() : peerData->id);
+					},
+					selected ? &st::menuIconSelect : &st::menuIconArchive);
+			}
+			const auto filteredToggleShown
+				= FiltersController::filteredMessagesShown(peerData);
+			if ((showAiReply || showAiSummaryGroup)
+				&& (showFilters || filteredToggleShown || saveDeletedMessages)) {
+				addAction({ .isSeparator = true });
+			}
 			if (showFilters) {
 				addAction(
 					tr::ayu_ViewFiltersMenuText(tr::now),
@@ -255,7 +370,6 @@ void AddAyuGramActions(PeerData *peerData,
 					},
 					&st::menuIconAddToFolder);
 			}
-			const auto filteredToggleShown = FiltersController::filteredMessagesShown(peerData);
 			if (filteredToggleShown) {
 				addAction(
 					*filteredToggleShown
